@@ -52,7 +52,18 @@ These are results from **one scaffold-group holdout** (split seed 42), not mean 
 
 The extended benchmark runs ten independent scaffold-group holdouts with a fixed Random Forest configuration, using disjoint groups within each train/test split. It reports the mean, sample standard deviation, minimum and maximum across holdouts and generates ROC and precision–recall curves for each split. These repetitions probe sensitivity to split composition; because test sets can overlap across repetitions, their standard deviation is **not** a confidence interval. No hyperparameters are selected using test data.
 
-The original single-split results above are retained for reference. Repeated-split results will be added once verified from a successful CI run.
+The [successful repeated evaluation (2 December 2026)](https://github.com/admukhortikova/molecular-ml-baselines/actions/runs/46889456958) produced the following results (mean ± sample standard deviation over 10 splits):
+
+| Model | ROC-AUC | Average precision |
+| --- | ---: | ---: |
+| Random Forest | **0.881 ± 0.017** | **0.837 ± 0.033** |
+| Class-prior baseline | 0.500 ± 0.000 | 0.437 ± 0.067 |
+
+Random Forest ROC-AUC ranged from 0.854 to 0.902; average precision ranged from 0.777 to 0.883. The splits differ in class prevalence, so average precision is not directly interchangeable across test sets.
+
+[Download the full per-split results and ROC/precision–recall figures](https://github.com/admukhortikova/molecular-ml-baselines/actions/runs/46889456958/artifacts/15607708262) (GitHub Actions artifact: `repeated_metrics.json`, `roc_curves.png`, `precision_recall_curves.png`). GitHub may require signing in and retains workflow artifacts for a limited time.
+
+The original single-split results above are retained for reference. The repeated splits share molecules across different test sets, so the standard deviations measure split-to-split variation rather than a confidence interval for future datasets.
 
 ## Interpreting the results
 
