@@ -1,13 +1,13 @@
 # Molecular activity classification: BACE benchmark
 
-A reproducible benchmark for binary molecular activity prediction using the public [MoleculeNet BACE dataset](https://deepchem.readthedocs.io/en/latest/api_reference/moleculenet.html). It compares a fingerprint-based Random Forest baseline with CatBoost on the same scaffold-group holdouts, with explicit evaluation limitations.
+A reproducible benchmark for binary molecular activity prediction using the public [MoleculeNet BACE dataset](https://deepchem.readthedocs.io/en/latest/api_reference/moleculenet.html). It compares Random Forest and CatBoost using Morgan fingerprints and a fixed set of 17 RDKit 2D descriptors on matched scaffold-group holdouts, with explicit evaluation limitations.
 
 ## Method
 
 - Parse and canonicalize SMILES with RDKit; remove exact duplicates and structures with conflicting labels.
 - Compute 2,048-bit Morgan fingerprints (radius 2).
 - Split by Bemis–Murcko scaffold groups rather than random molecules.
-- Train Random Forest and CatBoost on the same train/test scaffold splits; retain a constant class-prior baseline for context.
+- Compare Random Forest and CatBoost on the same scaffold splits using both 2,048-bit Morgan fingerprints and 17 RDKit 2D descriptors; retain a class-prior baseline for context.
 - Report ROC-AUC, average precision, positive-class prevalence and split sizes in JSON.
 
 The test set is kept separate from model fitting. This implementation uses one scaffold-group holdout; it is **not** a repeated cross-validation benchmark or a hyperparameter search. `GroupShuffleSplit(test_size=0.2)` assigns approximately 20% of *scaffold groups* to the test partition, so the fraction of molecules may differ from 20%.
@@ -31,10 +31,11 @@ python scripts/download_bace.py
 python src/train.py --data data/raw/bace.csv --output results/metrics.json --seed 42
 python scripts/evaluate_repeated.py --data data/raw/bace.csv --output results/repeated_metrics.json --repeats 10 --seed 42
 python scripts/compare_models.py --data data/raw/bace.csv --output results/model_comparison.json --repeats 10 --seed 42
+python scripts/compare_representations.py --data data/raw/bace.csv --output results/representation_comparison.json --repeats 10 --seed 42
 python -m pytest -q
 ```
 
-The download script obtains `bace.csv` from the [dataset source used by DeepChem](https://github.com/deepchem/deepchem/blob/master/deepchem/molnet/load_function/bace_datasets.py). Dataset files and generated metrics are deliberately excluded from version control. The single-split script writes metrics and its split seed to `results/metrics.json`. The repeated evaluation script writes per-split metrics and summary statistics to `results/repeated_metrics.json`, and produces `results/roc_curves.png` and `results/precision_recall_curves.png`. The paired comparison script writes `results/model_comparison.json` and two additional comparison figures. GitHub Actions archives results and publishes the figures in `figures/`.
+The download script obtains `bace.csv` from the [dataset source used by DeepChem](https://github.com/deepchem/deepchem/blob/master/deepchem/molnet/load_function/bace_datasets.py). Dataset files and generated metrics are deliberately excluded from version control. The single-split script writes metrics and its split seed to `results/metrics.json`. The repeated evaluation script writes per-split metrics and summary statistics to `results/repeated_metrics.json`, and produces `results/roc_curves.png` and `results/precision_recall_curves.png`. The model comparison script writes `results/model_comparison.json`, while the representation comparison script writes `results/representation_comparison.json` and two additional representation figures. GitHub Actions archives results and publishes the figures in `figures/`.
 
 ## Results
 
@@ -100,11 +101,38 @@ Each point is a test-set score for one scaffold split. The lines connect split i
 
 The complete per-split scores, sample counts, paired differences and fixed model settings are stored in [`model_comparison.json` (run artifact)](https://github.com/admukhortikova/molecular-ml-baselines/actions/runs/46893664052/artifacts/15609527332). The checked-in figures remain available after temporary workflow artifacts expire.
 
+## Molecular representations: Morgan fingerprints vs RDKit 2D descriptors
+
+[Automated run, 2 December 2026](https://github.com/admukhortikova/molecular-ml-baselines/actions/runs/46894353780) evaluated **four model–representation combinations on the same ten scaffold-group train/test splits**. Every combination was trained on identical molecular labels and split indices, with fixed model hyperparameters and no test-set tuning.
+
+- **Morgan:** 2,048-bit binary Morgan fingerprints (radius 2).
+- **RDKit descriptors:** 17 prespecified 2D physicochemical/topological descriptors (including molecular weight, logP, TPSA, H-bond counts, ring counts, fraction sp3, and shape/topology measures). The exact ordered descriptor list is in [`scripts/compare_representations.py`](scripts/compare_representations.py).
+- **Missing values:** any nonfinite descriptor values are converted to missing values; the median imputer is *fitted on the training partition only* for each split.
+
+| Model | Representation | ROC-AUC, mean ± SD | Average precision, mean ± SD |
+| --- | --- | ---: | ---: |
+| Random Forest | **Morgan** | **0.881 ± 0.017** | **0.837 ± 0.033** |
+| Random Forest | RDKit 2D descriptors | 0.816 ± 0.026 | 0.752 ± 0.043 |
+| CatBoost | **Morgan** | **0.873 ± 0.021** | **0.832 ± 0.029** |
+| CatBoost | RDKit 2D descriptors | 0.809 ± 0.027 | 0.745 ± 0.043 |
+
+Mean paired **descriptor-minus-Morgan** differences were −0.0647 ROC-AUC / −0.0842 average precision for Random Forest, and −0.0639 ROC-AUC / −0.0876 average precision for CatBoost. For these fixed configurations and this small descriptor set, Morgan fingerprints achieved higher mean scores on both measures. This does **not** establish that fingerprints are generally superior to all RDKit descriptor sets, nor that the differences are statistically significant. Test sets overlap between repeats; these standard deviations describe variation between splits, not confidence intervals.
+
+### Comparison figures
+
+Each point corresponds to one matched scaffold split, not a training iteration.
+
+![ROC-AUC for Random Forest and CatBoost on Morgan fingerprints and 2D RDKit descriptors](figures/representation_roc_auc.png)
+
+![Average precision for Random Forest and CatBoost on Morgan fingerprints and 2D RDKit descriptors](figures/representation_average_precision.png)
+
+[Full per-split metrics, model settings, and figures (GitHub Actions artifact)](https://github.com/admukhortikova/molecular-ml-baselines/actions/runs/46894353780/artifacts/15610387972). The PNGs above are checked into the repository so they remain visible when the temporary artifact expires.
+
 ## Interpreting the results
 
 Average precision depends on positive-class prevalence, so it should be considered alongside the prevalence reported for the test set. A scaffold split is a useful check against close chemical-series overlap but does not establish performance on arbitrary new chemistry. The first group split containing both classes is selected without looking at model scores.
 
-Further work could include repeated prespecified scaffold splits, uncertainty estimates, validation-only hyperparameter tuning, and descriptor-based or graph-based models.
+Further work could include nested validation-only hyperparameter tuning, sensitivity analysis with larger descriptor sets and graph-based models, and external experimental validation.
 
 This is an independent benchmark on public data; it does not contain the original code or results of my master's thesis on DNA-encoded libraries.
 
