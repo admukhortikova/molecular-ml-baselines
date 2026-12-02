@@ -34,6 +34,19 @@ python -m pytest -q
 
 The download script obtains `bace.csv` from the [dataset source used by DeepChem](https://github.com/deepchem/deepchem/blob/master/deepchem/molnet/load_function/bace_datasets.py). Dataset files and generated metrics are deliberately excluded from version control. The training script writes the metrics and the split seed to `results/metrics.json`.
 
+## Results
+
+The first [GitHub Actions run](https://github.com/admukhortikova/molecular-ml-baselines/actions/runs/46751363149) completed successfully on 1 December 2026 (Python 3.11, seed 42; the run artifact contains the full JSON metrics). All three tests passed.
+
+| Model | ROC-AUC | Average precision |
+| --- | ---: | ---: |
+| Random Forest | 0.879 | 0.875 |
+| Class-prior baseline | 0.500 | 0.497 |
+
+After canonicalization and filtering, the dataset contained 1,513 unique molecules: 1,225 in training and 288 in testing. The split had 536 training scaffolds and 135 test scaffolds, with no scaffolds shared between the two partitions. Test positive-class prevalence was 49.65%.
+
+These are results from **one scaffold-group holdout** (split seed 42), not mean cross-validation scores. They should not be treated as a general estimate of uncertainty, a comparison with published benchmarks, or a guarantee of performance on unseen chemical series.
+
 ## Interpreting the results
 
 Average precision depends on positive-class prevalence, so it should be considered alongside the prevalence reported for the test set. A scaffold split is a useful check against close chemical-series overlap but does not establish performance on arbitrary new chemistry. The first group split containing both classes is selected without looking at model scores.
