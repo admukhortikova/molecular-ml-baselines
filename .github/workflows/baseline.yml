@@ -39,6 +39,9 @@ jobs:
       - name: Evaluate repeated scaffold splits
         run: python scripts/evaluate_repeated.py --data data/raw/bace.csv --output results/repeated_metrics.json --repeats 10 --seed 42
 
+      - name: Compare Random Forest and CatBoost on the same scaffold splits
+        run: python scripts/compare_models.py --data data/raw/bace.csv --output results/model_comparison.json --repeats 10 --seed 42
+
       - name: Save metrics and figures
         uses: actions/upload-artifact@v4
         with:
@@ -51,9 +54,11 @@ jobs:
           mkdir -p figures
           cp results/roc_curves.png figures/roc_curves.png
           cp results/precision_recall_curves.png figures/precision_recall_curves.png
+          cp results/comparison_roc_auc.png figures/comparison_roc_auc.png
+          cp results/comparison_average_precision.png figures/comparison_average_precision.png
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add figures/roc_curves.png figures/precision_recall_curves.png
+          git add figures/roc_curves.png figures/precision_recall_curves.png figures/comparison_roc_auc.png figures/comparison_average_precision.png
           if ! git diff --staged --quiet; then
             git commit -m "Update benchmark figures [skip ci]"
             git push
