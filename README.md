@@ -10,7 +10,7 @@ A reproducible benchmark for binary molecular activity prediction using the publ
 - Compare Random Forest and CatBoost on the same scaffold splits using both 2,048-bit Morgan fingerprints and 17 RDKit 2D descriptors; retain a class-prior baseline for context.
 - Report ROC-AUC, average precision, positive-class prevalence and split sizes in JSON.
 
-The test set is kept separate from model fitting. This implementation uses one scaffold-group holdout; it is **not** a repeated cross-validation benchmark or a hyperparameter search. `GroupShuffleSplit(test_size=0.2)` assigns approximately 20% of *scaffold groups* to the test partition, so the fraction of molecules may differ from 20%.
+The test set is kept separate from model fitting. The initial baseline uses one scaffold-group holdout, while the extended analyses use ten predetermined holdouts; neither is nested cross-validation or a hyperparameter search. `GroupShuffleSplit(test_size=0.2)` assigns approximately 20% of *scaffold groups* to the test partition, so the fraction of molecules may differ from 20%.
 
 ## Requirements
 
@@ -52,7 +52,7 @@ These are results from **one scaffold-group holdout** (split seed 42), not mean 
 
 ## Repeated scaffold-group evaluation
 
-The extended benchmark runs ten independent scaffold-group holdouts with a fixed Random Forest configuration, using disjoint groups within each train/test split. It reports the mean, sample standard deviation, minimum and maximum across holdouts and generates ROC and precision–recall curves for each split. These repetitions probe sensitivity to split composition; because test sets can overlap across repetitions, their standard deviation is **not** a confidence interval. No hyperparameters are selected using test data.
+The extended benchmark runs ten seeded scaffold-group holdouts with a fixed Random Forest configuration, using disjoint groups within each train/test split. It reports the mean, sample standard deviation, minimum and maximum across holdouts and generates ROC and precision–recall curves for each split. These repetitions probe sensitivity to split composition; because test sets can overlap across repetitions, their standard deviation is **not** a confidence interval. No hyperparameters are selected using test data.
 
 The [successful repeated evaluation (2 December 2026)](https://github.com/admukhortikova/molecular-ml-baselines/actions/runs/46889456958) produced the following results (mean ± sample standard deviation over 10 splits):
 
@@ -128,11 +128,13 @@ Each point corresponds to one matched scaffold split, not a training iteration.
 
 [Full per-split metrics, model settings, and figures (GitHub Actions artifact)](https://github.com/admukhortikova/molecular-ml-baselines/actions/runs/46894353780/artifacts/15610387972). The PNGs above are checked into the repository so they remain visible when the temporary artifact expires.
 
-## Interpreting the results
+## Interpretation and limitations
 
-Average precision depends on positive-class prevalence, so it should be considered alongside the prevalence reported for the test set. A scaffold split is a useful check against close chemical-series overlap but does not establish performance on arbitrary new chemistry. The first group split containing both classes is selected without looking at model scores.
+A detailed discussion of the observed differences, evaluation design, possible explanations, and remaining uncertainties is available in [**Interpretation and methodological limitations**](docs/interpretation.md). The complete ten-split comparison is also preserved as a [machine-readable CSV](reports/representation_per_split.csv).
 
-Further work could include nested validation-only hyperparameter tuning, sensitivity analysis with larger descriptor sets and graph-based models, and external experimental validation.
+Across the ten matched splits, Morgan fingerprints outperformed the selected 17 RDKit descriptors for both algorithms on both metrics. This is **specific to this dataset, limited descriptor panel, and fixed model settings**. It does not establish a universal ranking of representations.
+
+The test partitions use disjoint scaffold groups *within* each split, but test molecules can reappear across repeats; the reported standard deviations are not confidence intervals. Test prevalence varied from 33.1% to 50.7%, which matters for the interpretation of average precision. A scaffold holdout does not guarantee high chemical dissimilarity or performance on external assays.
 
 This is an independent benchmark on public data; it does not contain the original code or results of my master's thesis on DNA-encoded libraries.
 
