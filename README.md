@@ -14,7 +14,7 @@ The test set is kept separate from model fitting. This implementation uses one s
 
 ## Requirements
 
-Python 3.10 or later. The project uses RDKit, NumPy, pandas, scikit-learn and pytest.
+Python 3.10 or later. The project uses RDKit, NumPy, pandas, scikit-learn, matplotlib and pytest.
 
 ```bash
 python -m venv .venv
@@ -29,10 +29,11 @@ On Windows, activate with `.venv\Scripts\activate`.
 ```bash
 python scripts/download_bace.py
 python src/train.py --data data/raw/bace.csv --output results/metrics.json --seed 42
+python scripts/evaluate_repeated.py --data data/raw/bace.csv --output results/repeated_metrics.json --repeats 10 --seed 42
 python -m pytest -q
 ```
 
-The download script obtains `bace.csv` from the [dataset source used by DeepChem](https://github.com/deepchem/deepchem/blob/master/deepchem/molnet/load_function/bace_datasets.py). Dataset files and generated metrics are deliberately excluded from version control. The training script writes the metrics and the split seed to `results/metrics.json`.
+The download script obtains `bace.csv` from the [dataset source used by DeepChem](https://github.com/deepchem/deepchem/blob/master/deepchem/molnet/load_function/bace_datasets.py). Dataset files and generated metrics are deliberately excluded from version control. The single-split script writes metrics and its split seed to `results/metrics.json`. The repeated evaluation script writes per-split metrics and summary statistics to `results/repeated_metrics.json`, and produces `results/roc_curves.png` and `results/precision_recall_curves.png`. GitHub Actions archives all results and figures as run artifacts.
 
 ## Results
 
@@ -46,6 +47,12 @@ The first [GitHub Actions run](https://github.com/admukhortikova/molecular-ml-ba
 After canonicalization and filtering, the dataset contained 1,513 unique molecules: 1,225 in training and 288 in testing. The split had 536 training scaffolds and 135 test scaffolds, with no scaffolds shared between the two partitions. Test positive-class prevalence was 49.65%.
 
 These are results from **one scaffold-group holdout** (split seed 42), not mean cross-validation scores. They should not be treated as a general estimate of uncertainty, a comparison with published benchmarks, or a guarantee of performance on unseen chemical series.
+
+## Repeated scaffold-group evaluation
+
+The extended benchmark runs ten independent scaffold-group holdouts with a fixed Random Forest configuration, using disjoint groups within each train/test split. It reports the mean, sample standard deviation, minimum and maximum across holdouts and generates ROC and precision–recall curves for each split. These repetitions probe sensitivity to split composition; because test sets can overlap across repetitions, their standard deviation is **not** a confidence interval. No hyperparameters are selected using test data.
+
+The original single-split results above are retained for reference. Repeated-split results will be added once verified from a successful CI run.
 
 ## Interpreting the results
 
