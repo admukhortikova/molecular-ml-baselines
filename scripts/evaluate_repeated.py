@@ -75,13 +75,15 @@ def save_curves(predictions, output_dir: Path):
         fig, ax = plt.subplots(figsize=(6.5, 5))
         for y_true, scores in predictions:
             if kind == "roc":
-                RocCurveDisplay.from_predictions(
-                    y_true, scores, ax=ax, alpha=0.35, name="Scaffold split"
+                display = RocCurveDisplay.from_predictions(
+                    y_true, scores, ax=ax, name="Scaffold split"
                 )
+                display.line_.set_alpha(0.35)
             else:
-                PrecisionRecallDisplay.from_predictions(
-                    y_true, scores, ax=ax, alpha=0.35, name="Scaffold split"
+                display = PrecisionRecallDisplay.from_predictions(
+                    y_true, scores, ax=ax, name="Scaffold split"
                 )
+                display.line_.set_alpha(0.35)
         handles, labels = ax.get_legend_handles_labels()
         if handles:
             ax.legend([handles[0]], ["Individual scaffold splits"], loc="best")
